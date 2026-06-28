@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Cyberpunk Neon Snake</title>
+    <!-- Google Fonts: Orbitron & Noto Sans TC -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #050505;
+            --panel-bg: rgba(10, 10, 15, 0.85);
+            --border-color: rgba(5, 217, 232, 0.3);
+            --text-primary: #ffffff;
+            --text-secondary: #05d9e8;
+            --accent-pink: #ff2a6d;
+            --accent-blue: #05d9e8;
+            --accent-green: #01ffc3;
+            --accent-amber: #f9a826;
+            --font-main: 'Orbitron', 'Noto Sans TC', sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            font-family: var(--font-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            background-image: 
+                radial-gradient(circle at 15% 20%, rgba(255, 42, 109, 0.08) 0%, transparent 40%),
+                radial-gradient(circle at 85% 80%, rgba(1, 255, 195, 0.08) 0%, transparent 40%),
+                linear-gradient(rgba(5, 217, 232, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(5, 217, 232, 0.03) 1px, transparent 1px);
+            background-size: 100% 100%, 100% 100%, 30px 30px, 30px 30px;
+        }
+
+        /* 螢幕震動特效 */
+        @keyframes shake {
+            0% { transform: translate(2px, 1px) rotate(0deg); }
+            10% { transform: translate(-1px, -2px) rotate(-1deg); }
+            20% { transform: translate(-3px, 0px) rotate(1deg); }
+            30% { transform: translate(3px, 2px) rotate(0deg); }
+            40% { transform: translate(1px, -1px) rotate(1deg); }
+            50% { transform: translate(-1px, 2px) rotate(-1deg); }
+            60% { transform: translate(-3px, 1px) rotate(0deg); }
+            70% { transform: translate(3px, 1px) rotate(-1deg); }
+            80% { transform: translate(-1px, -1px) rotate(1deg); }
+            90% { transform: translate(1px, 2px) rotate(0deg); }
+            100% { transform: translate(1px, -2px) rotate(-1deg); }
+        }
+        .shake {
+            animation: shake 0.3s cubic-bezier(.36,.07,.19,.97) both;
+        }
+
+        .game-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 95%;
+            max-width: 460px;
+            padding: 1.5rem;
+            background: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            backdrop-filter: blur(15px);
+            box-shadow: 0 0 30px rgba(5, 217, 232, 0.1), inset 0 0 20px rgba(255, 42, 109, 0.05);
+            position: relative;
+        }
+
+        .header {
+            display: flex;
+            width: 100%;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.2rem;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: 900;
+            letter-spacing: 0.05em;
+            color: #fff;
+            text-shadow: 0 0 10px var(--accent-blue), 0 0 20px var(--accent-blue);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .score-board {
+            display: flex;
+            gap: 0.8rem;
+        }
+
+        .score-pill {
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid var(--border-color);
+            padding: 0.4rem 0.8rem;
+            border-radius: 12px;
+            font-size: 0.9rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            box-shadow: inset 0 0 10px rgba(5, 217, 232, 0.2);
+        }
+
+        .score-val {
+            font-size: 1.4rem;
+            font-weight: 800;
+            color: var(--accent-green);
+            text-shadow: 0 0 10px var(--accent-green);
+            transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275), color 0.2s, text-shadow 0.2s;
+            display: inline-block;
+        }
+
+        .score-val.high {
+            color: var(--accent-amber);
+            text-shadow: 0 0 10px var(--accent-amber);
+        }
+
+        /* 吃到食物時的分數跳動放大特效 */
+        .score-pop {
+            transform: scale(1.6);
+            color: var(--accent-pink) !important;
+            text-shadow: 0 0 20px var(--accent-pink), 0 0 40px var(--accent-pink) !important;
+        }
+
+        .score-label {
+            font-size: 0.6rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            margin-top: 0.1rem;
+        }
+
+        .canvas-wrapper {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            background: #020202;
+            border: 2px solid var(--border-color);
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: inset 0 0 30px rgba(0, 0, 0, 0.9), 0 0 15px rgba(5, 217, 232, 0.3);
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            /* 慢動作淡出時的過渡將透過 JS 寫入 style */
+        }
+
+        /* 虛擬手把 */
+        .controls {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.8rem;
+            width: 200px;
+            margin-top: 1.5rem;
+        }
+
+        .ctrl-btn {
+            background: rgba(5, 217, 232, 0.05);
+            border: 1px solid var(--border-color);
+            color: var(--text-secondary);
+            width: 60px;
+            height: 60px;
+            border-radius: 12px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 1.5rem;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.5), inset 0 0 10px rgba(5, 217, 232, 0);
+        }
+
+        .ctrl-btn:active {
+            transform: scale(0.9);
+            background: rgba(1, 255, 195, 0.15);
+            border-color: var(--accent-green);
+            color: var(--accent-green);
+            box-shadow: 0 0 15px rgba(1, 255, 195, 0.4), inset 0 0 10px rgba(1, 255, 195, 0.2);
+        }
+
+        #btn-up { grid-column: 2; }
+        #btn-left { grid-column: 1; }
+        #btn-right { grid-column: 3; }
+        #btn-down { grid-column: 2; }
+
+        .keyboard-tip {
+            margin-top: 1.2rem;
+            font-size: 0.75rem;
+            color: rgba(255,255,255,0.4);
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            font-family: sans-serif;
+            letter-spacing: 1px;
+        }
+
+        .key-badge {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255,255,255,0.2);
+            padding: 0.1rem 0.5rem;
+            border-radius: 4px;
+            font-family: monospace;
+            color: #fff;
+        }
+
+        /* Game Over Modal */
+        .modal-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(5, 5, 5, 0.8);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.5s ease;
+            z-index: 10;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal-content {
+            background: rgba(10, 10, 15, 0.95);
+            border: 1px solid var(--accent-pink);
+            padding: 3rem 2rem;
+            border-radius: 16px;
+            text-align: center;
+            width: 85%;
+            max-width: 320px;
+            transform: scale(0.9);
+            transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 0 0 40px rgba(255, 42, 109, 0.3), inset 0 0 20px rgba(255, 42, 109, 0.1);
+        }
+
+        .modal-overlay.active .modal-content {
+            transform: scale(1);
+        }
+
+        .modal-title {
+            font-size: 2.2rem;
+            font-weight: 900;
+            color: var(--accent-pink);
+            text-shadow: 0 0 10px var(--accent-pink), 0 0 20px var(--accent-pink);
+            margin-bottom: 0.5rem;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        .modal-desc {
+            color: #fff;
+            font-size: 1rem;
+            margin-bottom: 2rem;
+            font-family: 'Noto Sans TC', sans-serif;
+            text-shadow: 0 0 5px rgba(255,255,255,0.5);
+        }
+
+        .restart-btn {
+            background: transparent;
+            color: var(--accent-blue);
+            border: 2px solid var(--accent-blue);
+            padding: 0.8rem 2rem;
+            font-size: 1rem;
+            font-weight: 700;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-family: 'Orbitron', sans-serif;
+            width: 100%;
+            box-shadow: 0 0 15px rgba(5, 217, 232, 0.2), inset 0 0 10px rgba(5, 217, 232, 0.1);
+        }
+
+        .restart-btn:hover {
+            background: var(--accent-blue);
+            color: #000;
+            box-shadow: 0 0 25px rgba(5, 217, 232, 0.6);
+            transform: scale(1.05);
+        }
+
+        .restart-btn:active {
+            transform: scale(0.95);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="game-container" id="gameContainer">
+        <div class="header">
+            <div class="logo">NEON SNAKE</div>
+            <div class="score-board">
+                <div class="score-pill">
+                    <span class="score-val" id="score">0</span>
+                    <span class="score-label">Score</span>
+                </div>
+                <div class="score-pill">
+                    <span class="score-val high" id="high-score">0</span>
+                    <span class="score-label">Best</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="canvas-wrapper">
+            <canvas id="gameCanvas" width="400" height="400"></canvas>
+            
+            <div class="modal-overlay" id="gameOverModal">
+                <div class="modal-content">
+                    <div class="modal-title">SYSTEM FAIL</div>
+                    <p class="modal-desc" id="gameSummary">Score: 0</p>
+                    <button class="restart-btn" id="restartBtn">REBOOT</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <button class="ctrl-btn" id="btn-up">▲</button>
+            <button class="ctrl-btn" id="btn-left">◀</button>
+            <button class="ctrl-btn" id="btn-right">▶</button>
+            <button class="ctrl-btn" id="btn-down">▼</button>
+        </div>
+
+        <div class="keyboard-tip">
+            <span>USE</span>
+            <span class="key-badge">W</span>
+            <span class="key-badge">A</span>
+            <span class="key-badge">S</span>
+            <span class="key-badge">D</span>
+            <span>OR ARROWS</span>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const scoreEl = document.getElementById('score');
+        const highScoreEl = document.getElementById('high-score');
+        const gameOverModal = document.getElementById('gameOverModal');
+        const gameSummary = document.getElementById('gameSummary');
+        const restartBtn = document.getElementById('restartBtn');
+        const gameContainer = document.getElementById('gameContainer');
+
+        const btnUp = document.getElementById('btn-up');
+        const btnDown = document.getElementById('btn-down');
+        const btnLeft = document.getElementById('btn-left');
+        const btnRight = document.getElementById('btn-right');
+
+        // Web Audio API
+        let audioCtx;
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function playSound(type) {
+            if (!audioCtx || audioCtx.state === 'suspended') return;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            const now = audioCtx.currentTime;
+
+            if (type === 'move') {
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(600, now);
+                osc.frequency.exponentialRampToValueAtTime(300, now + 0.05);
+                gain.gain.setValueAtTime(0.05, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+                osc.start(now);
+                osc.stop(now + 0.05);
+            } else if (type === 'eat') {
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(600, now);
+                osc.frequency.linearRampToValueAtTime(1200, now + 0.1);
+                gain.gain.setValueAtTime(0.1, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+                
+                const osc2 = audioCtx.createOscillator();
+                osc2.type = 'sine';
+                osc2.frequency.setValueAtTime(800, now);
+                osc2.frequency.linearRampToValueAtTime(1600, now + 0.1);
+                osc2.connect(gain);
+                osc2.start(now);
+                osc2.stop(now + 0.1);
+
+                osc.start(now);
+                osc.stop(now + 0.1);
+            } else if (type === 'die') {
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(150, now);
+                osc.frequency.exponentialRampToValueAtTime(20, now + 0.8);
+                gain.gain.setValueAtTime(0.2, now);
+                gain.gain.linearRampToValueAtTime(0, now + 0.8);
+                osc.start(now);
+                osc.stop(now + 0.8);
+            }
+        }
+
+        // 遊戲常數
+        const GRID_COUNT = 20;
+        const TILE_SIZE = canvas.width / GRID_COUNT;
+        const BASE_SPEED = 130;
+
+        // 狀態
+        let snake = [];
+        let food = { x: 0, y: 0 };
+        let dx = 1;
+        let dy = 0;
+        let score = 0;
+        let highScore = localStorage.getItem('cyber_snake_score') || 0;
+        let isGameOver = false;
+        let isDying = false; // 慢動作階段
+        let logicInterval = null;
+        
+        // 視覺特效變數
+        let starParticles = [];
+        let tailParticles = [];
+        let snakeGlowFrames = 0; // 蛇身發光計數
+        
+        highScoreEl.innerText = highScore;
+
+        // 初始化
+        function initGame() {
+            initAudio();
+            snake = [
+                { x: 10, y: 10 },
+                { x: 9, y: 10 },
+                { x: 8, y: 10 }
+            ];
+            dx = 1;
+            dy = 0;
+            score = 0;
+            scoreEl.innerText = score;
+            isGameOver = false;
+            isDying = false;
+            starParticles = [];
+            tailParticles = [];
+            snakeGlowFrames = 0;
+            
+            // 重置畫布 CSS 濾鏡 (復原慢動作淡出)
+            canvas.style.transition = "none";
+            canvas.style.opacity = "1";
+            canvas.style.filter = "none";
+            
+            gameOverModal.classList.remove('active');
+            placeFood();
+            
+            clearInterval(logicInterval);
+            logicInterval = setInterval(updateLogic, BASE_SPEED);
+        }
+
+        function placeFood() {
+            let valid = false;
+            while (!valid) {
+                food.x = Math.floor(Math.random() * GRID_COUNT);
+                food.y = Math.floor(Math.random() * GRID_COUNT);
+                valid = true;
+                for (let i = 0; i < snake.length; i++) {
+                    if (snake[i].x === food.x && snake[i].y === food.y) {
+                        valid = false;
+                        break;
+                    }
+                }
+            }
+        }
+
+        // 繪製多角星星
+        function drawStar(ctx, cx, cy, spikes, outerRadius, innerRadius, color) {
+            let rot = Math.PI / 2 * 3;
+            let x = cx, y = cy;
+            let step = Math.PI / spikes;
+
+            ctx.beginPath();
+            ctx.moveTo(cx, cy - outerRadius);
+            for (let i = 0; i < spikes; i++) {
+                x = cx + Math.cos(rot) * outerRadius;
+                y = cy + Math.sin(rot) * outerRadius;
+                ctx.lineTo(x, y);
+                rot += step;
+
+                x = cx + Math.cos(rot) * innerRadius;
+                y = cy + Math.sin(rot) * innerRadius;
+                ctx.lineTo(x, y);
+                rot += step;
+            }
+            ctx.lineTo(cx, cy - outerRadius);
+            ctx.closePath();
+            ctx.fillStyle = color;
+            ctx.fill();
+        }
+
+        class StarParticle {
+            constructor(x, y, color) {
+                this.x = x;
+                this.y = y;
+                this.size = Math.random() * 6 + 4;
+                this.speedX = (Math.random() - 0.5) * 12;
+                this.speedY = (Math.random() - 0.5) * 12;
+                this.alpha = 1;
+                this.color = color;
+                this.rot = Math.random() * Math.PI * 2;
+                this.rotSpeed = (Math.random() - 0.5) * 0.3;
+            }
+            update(timeFactor) {
+                this.x += this.speedX * timeFactor;
+                this.y += this.speedY * timeFactor;
+                this.rot += this.rotSpeed * timeFactor;
+                this.alpha -= 0.03 * timeFactor;
+                this.speedX *= 0.92;
+                this.speedY *= 0.92;
+            }
+            draw() {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, this.alpha);
+                ctx.translate(this.x, this.y);
+                ctx.rotate(this.rot);
+                ctx.shadowBlur = 15;
+                ctx.shadowColor = this.color;
+                drawStar(ctx, 0, 0, 4, this.size, this.size / 2.5, this.color);
+                ctx.restore();
+            }
+        }
+
+        function createStarExplosion(x, y, color) {
+            const canvasX = x * TILE_SIZE + TILE_SIZE / 2;
+            const canvasY = y * TILE_SIZE + TILE_SIZE / 2;
+            for (let i = 0; i < 12; i++) {
+                starParticles.push(new StarParticle(canvasX, canvasY, color));
+            }
+        }
+
+        // 取得蛇身漸層色 (Head: Green -> Middle: Blue -> Tail: Pink)
+        function getSnakeColor(ratio) {
+            let r, g, b;
+            if (ratio < 0.5) { 
+                const t = ratio * 2; // Green(1,255,195) to Blue(5,217,232)
+                r = 1 * (1 - t) + 5 * t;
+                g = 255 * (1 - t) + 217 * t;
+                b = 195 * (1 - t) + 232 * t;
+            } else { 
+                const t = (ratio - 0.5) * 2; // Blue(5,217,232) to Pink(255,42,109)
+                r = 5 * (1 - t) + 255 * t;
+                g = 217 * (1 - t) + 42 * t;
+                b = 232 * (1 - t) + 109 * t;
+            }
+            return `rgb(${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)})`;
+        }
+
+        // 獨立的邏輯更新迴圈 (根據速度調整)
+        function updateLogic() {
+            if (isGameOver) return;
+            moveSnake();
+            if (!isDying) {
+                checkCollision();
+            }
+        }
+
+        function moveSnake() {
+            const head = { x: snake[0].x + dx, y: snake[0].y + dy };
+            snake.unshift(head);
+
+            if (head.x === food.x && head.y === food.y) {
+                // 吃到食物
+                score += 10;
+                scoreEl.innerText = score;
+                
+                // 分數放大跳動特效
+                scoreEl.classList.add('score-pop');
+                setTimeout(() => scoreEl.classList.remove('score-pop'), 200);
+                
+                // 蛇暫時整個發光
+                snakeGlowFrames = 15;
+                
+                // 星星粒子特效
+                createStarExplosion(food.x, food.y, '#ff2a6d');
+                playSound('eat');
+                placeFood();
+                
+                // 隨分數提高微調速度
+                const currentSpeed = Math.max(60, BASE_SPEED - Math.floor(score / 50) * 8);
+                if (!isDying) {
+                    clearInterval(logicInterval);
+                    logicInterval = setInterval(updateLogic, currentSpeed);
+                }
+            } else {
+                // 沒吃到，移除尾巴並產生光尾粒子
+                const droppedTail = snake.pop();
+                tailParticles.push({
+                    x: droppedTail.x * TILE_SIZE + 1,
+                    y: droppedTail.y * TILE_SIZE + 1,
+                    alpha: 0.6,
+                    size: TILE_SIZE - 2
+                });
+            }
+        }
+
+        function checkCollision() {
+            const head = snake[0];
+            // 撞牆
+            if (head.x < 0 || head.x >= GRID_COUNT || head.y < 0 || head.y >= GRID_COUNT) {
+                triggerGameOver();
+                return;
+            }
+            // 撞自己
+            for (let i = 1; i < snake.length; i++) {
+                if (head.x === snake[i].x && head.y === snake[i].y) {
+                    triggerGameOver();
+                    return;
+                }
+            }
+        }
+
+        function triggerGameOver() {
+            if (isDying || isGameOver) return;
+            isDying = true; // 進入慢動作死亡階段
+            playSound('die');
+            
+            // 螢幕震動特效
+            gameContainer.classList.add('shake');
+            setTimeout(() => gameContainer.classList.remove('shake'), 300);
+
+            // 更新最高分
+            if (score > highScore) {
+                highScore = score;
+                localStorage.setItem('cyber_snake_score', highScore);
+                highScoreEl.innerText = highScore;
+            }
+
+            // 慢動作邏輯：大幅減慢移動速度，營造電影感淡出
+            clearInterval(logicInterval);
+            logicInterval = setInterval(updateLogic, 500);
+            
+            // 畫布淡出、灰階模糊
+            canvas.style.transition = "opacity 1.5s ease-out, filter 1.5s ease-out";
+            canvas.style.opacity = "0.2";
+            canvas.style.filter = "blur(6px) grayscale(80%)";
+
+            // 1.5秒後徹底停止
+            setTimeout(() => {
+                clearInterval(logicInterval);
+                isDying = false;
+                isGameOver = true;
+                gameSummary.innerText = `FINAL SCORE: ${score}`;
+                gameOverModal.classList.add('active');
+            }, 1500);
+        }
+
+        // 每影格執行的渲染迴圈 (60FPS)
+        function renderLoop() {
+            draw();
+            requestAnimationFrame(renderLoop);
+        }
+        requestAnimationFrame(renderLoop);
+
+        function draw() {
+            // 背景清空
+            ctx.fillStyle = '#020202';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // 畫發光網格
+            ctx.strokeStyle = 'rgba(5, 217, 232, 0.05)';
+            ctx.lineWidth = 1;
+            for (let i = 0; i <= GRID_COUNT; i++) {
+                ctx.beginPath();
+                ctx.moveTo(i * TILE_SIZE, 0);
+                ctx.lineTo(i * TILE_SIZE, canvas.height);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(0, i * TILE_SIZE);
+                ctx.lineTo(canvas.width, i * TILE_SIZE);
+                ctx.stroke();
+            }
+
+            // 更新與繪製光尾殘影
+            const timeFactor = isDying ? 0.2 : 1; // 慢動作係數
+            ctx.globalCompositeOperation = 'lighter';
+            tailParticles.forEach((tp, idx) => {
+                tp.alpha -= 0.04 * timeFactor;
+                tp.size -= 0.6 * timeFactor;
+                if (tp.alpha <= 0 || tp.size <= 0) {
+                    tailParticles.splice(idx, 1);
+                } else {
+                    ctx.globalAlpha = Math.max(0, tp.alpha);
+                    ctx.fillStyle = '#ff2a6d'; // 尾巴末端是粉色殘影
+                    ctx.shadowBlur = 15;
+                    ctx.shadowColor = '#ff2a6d';
+                    const offset = ((TILE_SIZE - 2) - tp.size) / 2;
+                    drawRoundedRect(ctx, tp.x + offset, tp.y + offset, tp.size, tp.size, 4, true);
+                }
+            });
+            ctx.globalAlpha = 1;
+            ctx.globalCompositeOperation = 'source-over';
+
+            // 繪製食物 (脈動呼吸發光)
+            const time = Date.now() / 1000;
+            const pulseScale = 1 + Math.sin(time * 6) * 0.15; // 呼吸縮放
+            const basePad = 3;
+            const baseSize = TILE_SIZE - basePad * 2;
+            const foodSize = baseSize * pulseScale;
+            const offset = (TILE_SIZE - foodSize) / 2;
+            
+            const fx = food.x * TILE_SIZE + offset;
+            const fy = food.y * TILE_SIZE + offset;
+
+            ctx.shadowBlur = 15 + Math.sin(time * 6) * 10;
+            ctx.shadowColor = '#ff2a6d'; // Accent Pink
+            ctx.fillStyle = '#ff2a6d';
+            drawRoundedRect(ctx, fx, fy, foodSize, foodSize, 6, true);
+
+            // 繪製蛇
+            if (snakeGlowFrames > 0) snakeGlowFrames--;
+            
+            snake.forEach((segment, idx) => {
+                const ratio = snake.length > 1 ? idx / (snake.length - 1) : 0;
+                let color = getSnakeColor(ratio);
+                let blur = 12;
+
+                // 吃到食物的瞬間全白發光
+                if (snakeGlowFrames > 0) {
+                    color = '#ffffff';
+                    blur = 25;
+                }
+
+                ctx.shadowColor = color;
+                ctx.shadowBlur = blur;
+                ctx.fillStyle = color;
+
+                const sx = segment.x * TILE_SIZE + 1;
+                const sy = segment.y * TILE_SIZE + 1;
+                const ss = TILE_SIZE - 2;
+                const radius = idx === 0 ? 6 : 4;
+                
+                drawRoundedRect(ctx, sx, sy, ss, ss, radius, true);
+
+                // 畫眼睛 (在蛇頭)
+                if (idx === 0) {
+                    ctx.fillStyle = '#000000';
+                    ctx.shadowBlur = 0;
+                    let eye1 = {x: 0, y: 0}, eye2 = {x: 0, y: 0};
+                    if (dx === 1) { // 右
+                        eye1 = { x: sx + ss*0.65, y: sy + ss*0.25 };
+                        eye2 = { x: sx + ss*0.65, y: sy + ss*0.75 };
+                    } else if (dx === -1) { // 左
+                        eye1 = { x: sx + ss*0.35, y: sy + ss*0.25 };
+                        eye2 = { x: sx + ss*0.35, y: sy + ss*0.75 };
+                    } else if (dy === 1) { // 下
+                        eye1 = { x: sx + ss*0.25, y: sy + ss*0.65 };
+                        eye2 = { x: sx + ss*0.75, y: sy + ss*0.65 };
+                    } else if (dy === -1) { // 上
+                        eye1 = { x: sx + ss*0.25, y: sy + ss*0.35 };
+                        eye2 = { x: sx + ss*0.75, y: sy + ss*0.35 };
+                    }
+                    ctx.beginPath();
+                    ctx.arc(eye1.x, eye1.y, 2.5, 0, Math.PI * 2);
+                    ctx.arc(eye2.x, eye2.y, 2.5, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            });
+
+            // 繪製星星粒子
+            ctx.globalCompositeOperation = 'lighter';
+            starParticles.forEach((p, idx) => {
+                p.update(timeFactor);
+                if (p.alpha <= 0) starParticles.splice(idx, 1);
+                else p.draw();
+            });
+            ctx.globalCompositeOperation = 'source-over';
+        }
+
+        // 圓角矩形函數
+        function drawRoundedRect(ctx, x, y, width, height, radius, fill) {
+            ctx.beginPath();
+            ctx.moveTo(x + radius, y);
+            ctx.lineTo(x + width - radius, y);
+            ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+            ctx.lineTo(x + width, y + height - radius);
+            ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+            ctx.lineTo(x + radius, y + height);
+            ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+            ctx.lineTo(x, y + radius);
+            ctx.quadraticCurveTo(x, y, x + radius, y);
+            ctx.closePath();
+            if (fill) ctx.fill();
+        }
+
+        function setDirection(newDx, newDy) {
+            initAudio();
+            if (isDying) return;
+            if (newDx !== 0 && dx !== 0) return;
+            if (newDy !== 0 && dy !== 0) return;
+            if (dx !== newDx || dy !== newDy) {
+                dx = newDx;
+                dy = newDy;
+                playSound('move');
+            }
+        }
+
+        window.addEventListener('keydown', (e) => {
+            initAudio();
+            if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
+                e.preventDefault();
+            }
+            switch(e.code) {
+                case 'ArrowUp':
+                case 'KeyW': setDirection(0, -1); break;
+                case 'ArrowDown':
+                case 'KeyS': setDirection(0, 1); break;
+                case 'ArrowLeft':
+                case 'KeyA': setDirection(-1, 0); break;
+                case 'ArrowRight':
+                case 'KeyD': setDirection(1, 0); break;
+            }
+        });
+
+        btnUp.addEventListener('click', () => setDirection(0, -1));
+        btnDown.addEventListener('click', () => setDirection(0, 1));
+        btnLeft.addEventListener('click', () => setDirection(-1, 0));
+        btnRight.addEventListener('click', () => setDirection(1, 0));
+
+        restartBtn.addEventListener('click', () => {
+            initAudio();
+            initGame();
+        });
+
+        initGame();
+    </script>
+</body>
+</html>

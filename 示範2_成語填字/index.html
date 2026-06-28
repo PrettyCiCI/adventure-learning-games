@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>成語填字</title>
+    <!-- 引入 Noto Serif TC 毛筆楷書感字型 -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #f4ecd8; /* 宣紙米黃 */
+            --dark-ink: #2c1e16; /* 墨黑 */
+            --red-stamp: #b71c1c; /* 印章紅 */
+            --wood-color: #e6c280; /* 木牌黃 */
+            --wood-border: #8b4513; /* 木邊框 */
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        .back-btn {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            background: var(--dark-ink);
+            color: var(--bg-color);
+            border: 2px solid var(--wood-border);
+            padding: 8px 15px;
+            text-decoration: none;
+            border-radius: 8px;
+            font-weight: bold;
+            z-index: 1000;
+            font-family: 'Noto Serif TC', serif;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+            transition: all 0.2s;
+        }
+        .back-btn:hover {
+            background: var(--red-stamp);
+            color: white;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--dark-ink);
+            font-family: 'Noto Serif TC', serif;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            padding-top: 5vh;
+            /* 模擬宣紙淡紋理 */
+            background-image: url('data:image/svg+xml;utf8,<svg width="200" height="200" xmlns="http://www.w3.org/2000/svg"><filter id="noise"><feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="3" stitchTiles="stitch"/></filter><rect width="100%" height="100%" filter="url(%23noise)" opacity="0.06"/></svg>');
+        }
+
+        .game-container {
+            width: 100%;
+            max-width: 800px;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .header {
+            font-size: 2.5em;
+            font-weight: 900;
+            margin-bottom: 10px;
+            letter-spacing: 5px;
+            color: var(--dark-ink);
+            text-shadow: 2px 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .progress {
+            font-size: 1.2em;
+            color: #5d4037;
+            margin-bottom: 30px;
+            border-bottom: 2px solid rgba(139, 69, 19, 0.3);
+            padding-bottom: 10px;
+            display: inline-block;
+        }
+
+        .idiom-display {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 15px;
+            margin: 40px 0;
+            min-height: 100px;
+        }
+
+        .idiom-char {
+            font-size: 5em;
+            font-weight: 900;
+            color: var(--dark-ink);
+            line-height: 1;
+        }
+
+        /* 米字格特效 */
+        .drop-zone {
+            width: 5em;
+            height: 5em;
+            border: 3px solid var(--red-stamp);
+            position: relative;
+            background-color: rgba(255, 255, 255, 0.6);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 1em; /* 用來控制內部 char 大小基準 */
+        }
+
+        .drop-zone::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-image: 
+                linear-gradient(to right, transparent 49%, rgba(183, 28, 28, 0.4) 49%, rgba(183, 28, 28, 0.4) 51%, transparent 51%),
+                linear-gradient(to bottom, transparent 49%, rgba(183, 28, 28, 0.4) 49%, rgba(183, 28, 28, 0.4) 51%, transparent 51%),
+                linear-gradient(45deg, transparent 49.5%, rgba(183, 28, 28, 0.3) 49.5%, rgba(183, 28, 28, 0.3) 50.5%, transparent 50.5%),
+                linear-gradient(-45deg, transparent 49.5%, rgba(183, 28, 28, 0.3) 49.5%, rgba(183, 28, 28, 0.3) 50.5%, transparent 50.5%);
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        .options-grid {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 15px;
+            max-width: 600px;
+            margin: 0 auto;
+            min-height: 160px;
+            position: relative;
+            z-index: 10;
+        }
+
+        .char-card {
+            width: 4.5em;
+            height: 4.5em;
+            background: var(--wood-color);
+            border: 2px solid var(--wood-border);
+            border-radius: 8px;
+            font-size: 1.5em;
+            font-weight: 900;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: grab;
+            box-shadow: 2px 4px 8px rgba(0,0,0,0.3);
+            touch-action: none; /* 必備：防止觸控時滾動畫面 */
+            color: var(--dark-ink);
+            position: relative;
+            background-image: linear-gradient(135deg, rgba(255,255,255,0.2) 0%, transparent 100%);
+        }
+
+        .char-card.dragging {
+            opacity: 0.8;
+            box-shadow: 5px 10px 20px rgba(0,0,0,0.5);
+            cursor: grabbing;
+        }
+
+        /* 答錯閃紅 */
+        .char-card.error {
+            background-color: #ffcccc;
+            border-color: #ff0000;
+            color: #ff0000;
+        }
+
+        /* 填入空格後變成紅色印章字 */
+        .char-card.matched {
+            width: 100%;
+            height: 100%;
+            background: transparent;
+            border: none;
+            box-shadow: none;
+            color: var(--red-stamp);
+            font-size: 3.5em;
+            z-index: 2; /* 覆蓋在米字格線上 */
+            cursor: default;
+            animation: stampIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes stampIn {
+            0% { transform: scale(2); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .explain-panel {
+            background: rgba(255, 255, 255, 0.8);
+            border: 2px dashed #8b4513;
+            padding: 20px;
+            margin: 20px auto;
+            border-radius: 10px;
+            max-width: 600px;
+            animation: fadeIn 0.5s;
+        }
+
+        .explain-title {
+            color: #2e7d32;
+            font-size: 1.8em;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .explain-text {
+            font-size: 1.3em;
+            color: var(--dark-ink);
+            margin-bottom: 20px;
+            line-height: 1.5;
+        }
+
+        .btn {
+            background: var(--red-stamp);
+            color: #fff;
+            border: 2px solid #800000;
+            padding: 12px 30px;
+            font-size: 1.2em;
+            border-radius: 8px;
+            cursor: pointer;
+            font-family: 'Noto Serif TC', serif;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+            transition: all 0.2s;
+        }
+
+        .btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 1px 2px rgba(0,0,0,0.2);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* 結算畫面 */
+        .win-screen {
+            background: rgba(255,255,255,0.95);
+            border: 4px double var(--red-stamp);
+            padding: 50px;
+            border-radius: 15px;
+            margin-top: 50px;
+        }
+
+        .win-screen h2 {
+            font-size: 3em;
+            color: var(--red-stamp);
+            margin-bottom: 20px;
+        }
+
+        .win-screen p {
+            font-size: 1.8em;
+            margin-bottom: 30px;
+        }
+
+        /* 手機版適應 */
+        @media (max-width: 600px) {
+            .idiom-char { font-size: 3.5em; }
+            .drop-zone { width: 4em; height: 4em; }
+            .char-card { width: 3.2em; height: 3.2em; font-size: 1.4em; }
+        }
+    </style>
+</head>
+<body>
+    <a href="../大冒險地圖/index.html" class="back-btn">← 回到大地圖</a>
+    <div class="game-container" id="game-view">
+        <div class="header">成語填字</div>
+        <div class="progress">第 <span id="current-q-num">1</span> / 5 題</div>
+        
+        <div class="idiom-display" id="idiom-display">
+            <!-- 題目動態產生 -->
+        </div>
+        
+        <div id="explain-panel" class="explain-panel" style="display:none;">
+            <div class="explain-title">✓ 答對！</div>
+            <div class="explain-text" id="explain-text"></div>
+            <button class="btn" onclick="nextQuestion()">下一題</button>
+        </div>
+
+        <div class="options-grid" id="options-grid">
+            <!-- 字卡動態產生 -->
+        </div>
+    </div>
+
+    <div class="game-container win-screen" id="win-screen" style="display:none;">
+        <h2>🎉 恭喜完成！</h2>
+        <p>總成績：<span id="final-score" style="color:var(--red-stamp); font-weight:bold;">100</span> 分</p>
+        <button class="btn" onclick="startGame()">重新挑戰</button>
+    </div>
+
+    <script>
+        // 題庫資料 (15題)
+        const ALL_QUESTIONS = [
+            { 成語: '一鳴驚人', 缺字: [1, 2], 答案: ['鳴', '驚'], 意思: '比喻平時默默無聞，突然有驚人表現。' },
+            { 成語: '風花雪月', 缺字: [1, 3], 答案: ['花', '月'], 意思: '原指四時景色，後比喻浮華空洞的詩文。' },
+            { 成語: '三番五次', 缺字: [1, 3], 答案: ['番', '次'], 意思: '形容次數很多。' },
+            { 成語: '一字千金', 缺字: [1, 3], 答案: ['字', '金'], 意思: '形容文字價值極高。' },
+            { 成語: '畫龍點睛', 缺字: [1, 3], 答案: ['龍', '睛'], 意思: '比喻在關鍵處點明要旨。' },
+            { 成語: '杯弓蛇影', 缺字: [1, 3], 答案: ['弓', '影'], 意思: '比喻為虛幻的景象而驚疑恐慌。' },
+            { 成語: '守株待兔', 缺字: [1, 3], 答案: ['株', '兔'], 意思: '比喻拘泥守成，不知變通。' },
+            { 成語: '班門弄斧', 缺字: [1, 3], 答案: ['門', '斧'], 意思: '比喻在行家面前賣弄本事，不自量力。' },
+            { 成語: '破釜沉舟', 缺字: [1, 3], 答案: ['釜', '舟'], 意思: '比喻下定決心，不顧一切幹到底。' },
+            { 成語: '揠苗助長', 缺字: [1, 3], 答案: ['苗', '長'], 意思: '比喻為求速成而未循序漸進，反而有害無益。' },
+            { 成語: '臥薪嚐膽', 缺字: [1, 3], 答案: ['薪', '膽'], 意思: '比喻刻苦自勵，發憤圖強。' },
+            { 成語: '亡羊補牢', 缺字: [1, 3], 答案: ['羊', '牢'], 意思: '比喻犯錯後及時更正，尚能補救。' },
+            { 成語: '掩耳盜鈴', 缺字: [1, 3], 答案: ['耳', '鈴'], 意思: '比喻自欺欺人。' },
+            { 成語: '狐假虎威', 缺字: [1, 3], 答案: ['假', '威'], 意思: '比喻藉著有權者的威勢欺壓他人。' },
+            { 成語: '望梅止渴', 缺字: [1, 3], 答案: ['梅', '渴'], 意思: '比喻願望無法實現，用空想安慰自己。' }
+        ];
+
+        // 隨機干擾字庫
+        const RANDOM_CHARS = "金木水火土日月星辰山川草木蟲魚鳥獸風雨雷電雲霞霜雪天地人男女老少生死鬼神是非善惡有無真假美醜長短大小高低前後左右東西南北中";
+
+        let currentQuestions = [];
+        let currentQIdx = 0;
+        let filledSlots = 0;
+        let wrongAttempts = 0;
+
+        // 音效系統
+        let audioCtx;
+        function initAudio() {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+        }
+
+        // 清脆鈴聲
+        function playDing() {
+            if (!audioCtx) return;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(800, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(1600, audioCtx.currentTime + 0.1);
+            gain.gain.setValueAtTime(0.5, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.3);
+        }
+
+        // 遊戲初始化
+        function startGame() {
+            document.getElementById('win-screen').style.display = 'none';
+            document.getElementById('game-view').style.display = 'block';
+            
+            // 隨機抽 5 題
+            currentQuestions = [...ALL_QUESTIONS].sort(() => Math.random() - 0.5).slice(0, 5);
+            currentQIdx = 0;
+            wrongAttempts = 0;
+            
+            loadQuestion();
+        }
+
+        function getRandomChars(count, exclude) {
+            let res = [];
+            while(res.length < count) {
+                let c = RANDOM_CHARS[Math.floor(Math.random() * RANDOM_CHARS.length)];
+                if (!exclude.includes(c) && !res.includes(c)) {
+                    res.push(c);
+                }
+            }
+            return res;
+        }
+
+        function loadQuestion() {
+            filledSlots = 0;
+            document.getElementById('current-q-num').innerText = currentQIdx + 1;
+            document.getElementById('explain-panel').style.display = 'none';
+            document.getElementById('options-grid').style.display = 'flex';
+            
+            const q = currentQuestions[currentQIdx];
+            
+            // 渲染成語與空格
+            const idiomContainer = document.getElementById('idiom-display');
+            idiomContainer.innerHTML = '';
+            for (let i = 0; i < 4; i++) {
+                if (q.缺字.includes(i)) {
+                    const answerChar = q.答案[q.缺字.indexOf(i)];
+                    idiomContainer.innerHTML += `<div class="drop-zone" data-char="${answerChar}" data-filled="false"></div>`;
+                } else {
+                    idiomContainer.innerHTML += `<span class="idiom-char">${q.成語[i]}</span>`;
+                }
+            }
+
+            // 準備 15 個字卡 (2正解 + 13隨機)
+            const optionsGrid = document.getElementById('options-grid');
+            optionsGrid.innerHTML = '';
+            
+            let options = [...q.答案];
+            let randoms = getRandomChars(13, options);
+            options = options.concat(randoms);
+            options.sort(() => Math.random() - 0.5);
+
+            options.forEach(char => {
+                const card = document.createElement('div');
+                card.className = 'char-card';
+                card.dataset.char = char;
+                card.innerText = char;
+                makeDraggable(card);
+                optionsGrid.appendChild(card);
+            });
+        }
+
+        // 自訂跨平台拖曳邏輯 (同時支援滑鼠與觸控)
+        function makeDraggable(element) {
+            let startX, startY;
+            let currentX = 0, currentY = 0;
+            let isDragging = false;
+
+            element.addEventListener('pointerdown', (e) => {
+                if (element.classList.contains('matched')) return;
+                
+                initAudio(); // 確保音效解鎖
+                e.preventDefault();
+                isDragging = true;
+                
+                startX = e.clientX;
+                startY = e.clientY;
+                currentX = 0;
+                currentY = 0;
+                
+                element.style.zIndex = 1000;
+                element.classList.add('dragging');
+                element.setPointerCapture(e.pointerId);
+            });
+
+            element.addEventListener('pointermove', (e) => {
+                if (!isDragging) return;
+                currentX = e.clientX - startX;
+                currentY = e.clientY - startY;
+                element.style.transform = `translate(${currentX}px, ${currentY}px) scale(1.1)`;
+            });
+
+            element.addEventListener('pointerup', (e) => {
+                if (!isDragging) return;
+                isDragging = false;
+                
+                element.releasePointerCapture(e.pointerId);
+                element.classList.remove('dragging');
+                
+                // 暫時隱藏以取得下方的元素
+                element.style.visibility = 'hidden';
+                const dropTarget = document.elementFromPoint(e.clientX, e.clientY);
+                element.style.visibility = 'visible';
+                
+                const zone = dropTarget ? dropTarget.closest('.drop-zone') : null;
+                
+                if (zone && zone.dataset.filled === "false" && zone.dataset.char === element.dataset.char) {
+                    // 🎉 答對
+                    element.style.transform = 'none';
+                    element.style.zIndex = 'auto';
+                    element.classList.add('matched');
+                    
+                    zone.dataset.filled = "true";
+                    zone.appendChild(element); // 移入空格
+                    
+                    playDing();
+                    filledSlots++;
+                    
+                    if (filledSlots === 2) {
+                        // 本題完成
+                        setTimeout(() => {
+                            document.getElementById('options-grid').style.display = 'none';
+                            document.getElementById('explain-panel').style.display = 'block';
+                            document.getElementById('explain-text').innerText = currentQuestions[currentQIdx].意思;
+                        }, 300);
+                    }
+                } else {
+                    // ❌ 答錯或沒放準
+                    if (zone && zone.dataset.filled === "false") {
+                        wrongAttempts++;
+                    }
+                    
+                    element.classList.add('error');
+                    element.style.transition = 'transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275)';
+                    element.style.transform = 'translate(0px, 0px) scale(1)';
+                    
+                    setTimeout(() => {
+                        element.style.transition = 'none';
+                        element.classList.remove('error');
+                        element.style.zIndex = 'auto';
+                    }, 300);
+                }
+            });
+        }
+
+        function nextQuestion() {
+            currentQIdx++;
+            if (currentQIdx < 5) {
+                loadQuestion();
+            } else {
+                // 遊戲結束
+                localStorage.setItem('cert_idiom', 'true');
+                document.getElementById('game-view').style.display = 'none';
+                document.getElementById('win-screen').style.display = 'block';
+                
+                // 計算成績: 滿分100，每錯一次扣5分，最低0分
+                let finalScore = Math.max(0, 100 - (wrongAttempts * 5));
+                document.getElementById('final-score').innerText = finalScore;
+            }
+        }
+
+        // 啟動第一局
+        startGame();
+
+    </script>
+</body>
+</html>

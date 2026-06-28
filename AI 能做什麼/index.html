@@ -1,0 +1,1061 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Claude + Antigravity：老師的 AI 奇幻程式助手</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+TC:wght@300;400;500;700&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        /* CSS 變數定義：深色背景與溫暖重點色 */
+        :root {
+            --bg-color: #0b0f19;
+            --card-bg: rgba(20, 27, 45, 0.7);
+            --card-border: rgba(255, 255, 255, 0.08);
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            
+            /* 溫暖重點色 (日落暖橘/金黃) */
+            --accent-warm: #ff6b4a;
+            --accent-glow: rgba(255, 107, 74, 0.4);
+            --accent-gradient: linear-gradient(135deg, #ff8c37 0%, #ff4b5c 100%);
+            --accent-yellow: #f59e0b;
+            
+            /* 科技感輔助色 (Claude 藍/青) */
+            --accent-cool: #3b82f6;
+            --accent-cool-gradient: linear-gradient(135deg, #60a5fa 0%, #2563eb 100%);
+            
+            --font-main: 'Inter', 'Noto Sans TC', sans-serif;
+            --font-title: 'Outfit', 'Noto Sans TC', sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            scroll-behavior: smooth;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            font-family: var(--font-main);
+            line-height: 1.6;
+            overflow-x: hidden;
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(255, 107, 74, 0.05) 0%, transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(59, 130, 246, 0.05) 0%, transparent 40%);
+            background-attachment: fixed;
+        }
+
+        /* 導覽列 */
+        nav {
+            position: fixed;
+            top: 0;
+            width: 100%;
+            z-index: 1000;
+            background: rgba(11, 15, 25, 0.8);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--card-border);
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-family: var(--font-title);
+            font-weight: 800;
+            font-size: 1.5rem;
+            background: var(--accent-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 2rem;
+            list-style: none;
+        }
+
+        .nav-links a {
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-weight: 500;
+            transition: color 0.3s ease;
+            font-size: 0.95rem;
+        }
+
+        .nav-links a:hover {
+            color: var(--text-primary);
+            text-shadow: 0 0 8px rgba(255, 255, 255, 0.3);
+        }
+
+        /* Hero 區塊 */
+        .hero {
+            min-height: 90vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 8rem 2rem 4rem;
+            position: relative;
+        }
+
+        .avatar-container {
+            width: 180px;
+            height: 180px;
+            border-radius: 50%;
+            padding: 4px;
+            background: var(--accent-gradient);
+            box-shadow: 0 0 30px var(--accent-glow);
+            margin-bottom: 2rem;
+            animation: pulse 4s infinite alternate;
+        }
+
+        .avatar-container img {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 4px solid var(--bg-color);
+        }
+
+        h1 {
+            font-family: var(--font-title);
+            font-size: 3.5rem;
+            font-weight: 800;
+            margin-bottom: 1rem;
+            letter-spacing: -0.02em;
+        }
+
+        .gradient-text {
+            background: var(--accent-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .hero p {
+            font-size: 1.25rem;
+            color: var(--text-secondary);
+            max-width: 700px;
+            margin-bottom: 2.5rem;
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 0.8rem 2rem;
+            border-radius: 50px;
+            font-weight: 600;
+            text-decoration: none;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .btn-primary {
+            background: var(--accent-gradient);
+            color: white;
+            box-shadow: 0 4px 15px var(--accent-glow);
+            border: none;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(255, 107, 74, 0.6);
+        }
+
+        /* 區塊通用樣式 */
+        section {
+            padding: 6rem 2rem;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .section-title {
+            text-align: center;
+            font-family: var(--font-title);
+            font-size: 2.5rem;
+            margin-bottom: 3.5rem;
+            position: relative;
+        }
+
+        .section-title::after {
+            content: '';
+            display: block;
+            width: 60px;
+            height: 4px;
+            background: var(--accent-gradient);
+            margin: 0.8rem auto 0;
+            border-radius: 2px;
+        }
+
+        /* 介紹區塊 */
+        .intro-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 3rem;
+            align-items: center;
+        }
+
+        .intro-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 20px;
+            padding: 2.5rem;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            transition: transform 0.3s ease, border-color 0.3s ease;
+        }
+
+        .intro-card:hover {
+            transform: translateY(-5px);
+            border-color: rgba(255, 107, 74, 0.3);
+        }
+
+        .intro-card h3 {
+            font-family: var(--font-title);
+            font-size: 1.8rem;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+        }
+
+        .intro-card h3 span {
+            font-size: 2rem;
+        }
+
+        .intro-card p {
+            color: var(--text-secondary);
+            margin-bottom: 1rem;
+            font-size: 1.05rem;
+        }
+
+        .tag-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.8rem;
+            margin-top: 1.5rem;
+        }
+
+        .tag {
+            background: rgba(255, 107, 74, 0.15);
+            color: #ff8c70;
+            border: 1px solid rgba(255, 107, 74, 0.25);
+            padding: 0.4rem 1rem;
+            border-radius: 50px;
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+
+        .tag-cool {
+            background: rgba(59, 130, 246, 0.15);
+            color: #93c5fd;
+            border: 1px solid rgba(59, 130, 246, 0.25);
+        }
+
+        /* 教學工作應用區塊 */
+        .capabilities-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+        }
+
+        .cap-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 20px;
+            padding: 2rem;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .cap-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+            background: var(--accent-gradient);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .cap-card:hover {
+            transform: translateY(-5px) scale(1.02);
+            border-color: rgba(255, 107, 74, 0.2);
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.4);
+        }
+
+        .cap-card:hover::before {
+            opacity: 1;
+        }
+
+        .cap-icon {
+            font-size: 2.5rem;
+            margin-bottom: 1.2rem;
+        }
+
+        .cap-card h3 {
+            font-family: var(--font-title);
+            font-size: 1.4rem;
+            margin-bottom: 1rem;
+        }
+
+        .cap-example {
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 1px dashed rgba(255, 255, 255, 0.1);
+        }
+
+        .cap-example-title {
+            font-weight: 600;
+            color: var(--accent-yellow);
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 0.3rem;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .cap-example-desc {
+            font-size: 0.95rem;
+            color: var(--text-primary);
+        }
+
+        /* 擴充功能推薦 */
+        .extensions-container {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 20px;
+            padding: 3rem;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .ext-item {
+            display: flex;
+            gap: 2rem;
+            padding: 2rem 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            align-items: center;
+        }
+
+        .ext-item:last-child {
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+
+        .ext-item:first-child {
+            padding-top: 0;
+        }
+
+        .ext-badge {
+            width: 80px;
+            height: 80px;
+            border-radius: 16px;
+            background: linear-gradient(135deg, rgba(255, 107, 74, 0.1) 0%, rgba(245, 158, 11, 0.1) 100%);
+            border: 1px solid rgba(255, 107, 74, 0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.2rem;
+            flex-shrink: 0;
+        }
+
+        .ext-info h3 {
+            font-family: var(--font-title);
+            font-size: 1.5rem;
+            margin-bottom: 0.5rem;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+        }
+
+        .ext-why {
+            margin-top: 0.5rem;
+            font-size: 0.95rem;
+            color: var(--text-secondary);
+        }
+
+        .ext-why strong {
+            color: var(--accent-warm);
+        }
+
+        /* 溝通指南 Do / Don't */
+        .guide-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2.5rem;
+        }
+
+        .guide-col {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 24px;
+            padding: 2.5rem;
+            backdrop-filter: blur(10px);
+        }
+
+        .guide-col.dos {
+            border-color: rgba(16, 185, 129, 0.2);
+            box-shadow: 0 10px 30px rgba(16, 185, 129, 0.05);
+        }
+
+        .guide-col.donts {
+            border-color: rgba(239, 68, 68, 0.2);
+            box-shadow: 0 10px 30px rgba(239, 68, 68, 0.05);
+        }
+
+        .guide-col h3 {
+            font-family: var(--font-title);
+            font-size: 1.8rem;
+            margin-bottom: 2rem;
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+        }
+
+        .guide-col.dos h3 {
+            color: #10b981;
+        }
+
+        .guide-col.donts h3 {
+            color: #ef4444;
+        }
+
+        .guide-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .guide-list li {
+            position: relative;
+            padding-left: 2.5rem;
+        }
+
+        .guide-list li::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 4px;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 0.8rem;
+        }
+
+        .guide-col.dos .guide-list li::before {
+            content: '✓';
+            background: rgba(16, 185, 129, 0.15);
+            color: #10b981;
+            border: 1px solid rgba(16, 185, 129, 0.3);
+        }
+
+        .guide-col.donts .guide-list li::before {
+            content: '✗';
+            background: rgba(239, 68, 68, 0.15);
+            color: #ef4444;
+            border: 1px solid rgba(239, 68, 68, 0.3);
+        }
+
+        .guide-item-title {
+            font-weight: 700;
+            font-size: 1.1rem;
+            margin-bottom: 0.3rem;
+            color: var(--text-primary);
+        }
+
+        .guide-item-desc {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+        }
+
+        /* 互動體驗沙盒區 */
+        .sandbox {
+            background: radial-gradient(circle at top right, rgba(255, 107, 74, 0.1), transparent 50%), var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 24px;
+            padding: 3rem;
+            backdrop-filter: blur(10px);
+            margin-top: 4rem;
+        }
+
+        .sandbox-header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .sandbox-header h3 {
+            font-family: var(--font-title);
+            font-size: 1.8rem;
+            color: var(--text-primary);
+            margin-bottom: 0.5rem;
+        }
+
+        .sandbox-header p {
+            color: var(--text-secondary);
+        }
+
+        .sandbox-controls {
+            display: flex;
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+        }
+
+        .control-group {
+            flex: 1;
+            min-width: 250px;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .control-group label {
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+
+        .control-group select, .control-group input {
+            background: #111827;
+            border: 1px solid var(--card-border);
+            border-radius: 12px;
+            padding: 0.8rem 1rem;
+            color: white;
+            font-family: var(--font-main);
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.3s ease;
+        }
+
+        .control-group select:focus, .control-group input:focus {
+            border-color: var(--accent-warm);
+        }
+
+        .sandbox-terminal {
+            background: #05070c;
+            border: 1px solid var(--card-border);
+            border-radius: 16px;
+            padding: 1.5rem;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 0.9rem;
+            color: #38bdf8;
+            min-height: 180px;
+            max-height: 250px;
+            overflow-y: auto;
+            margin-bottom: 2rem;
+            box-shadow: inset 0 2px 10px rgba(0,0,0,0.8);
+        }
+
+        .terminal-line {
+            margin-bottom: 0.5rem;
+            opacity: 0;
+            transform: translateY(5px);
+            animation: fadeInUp 0.3s forwards;
+        }
+
+        .terminal-success {
+            color: #4ade80;
+        }
+
+        .terminal-warning {
+            color: #fbbf24;
+        }
+
+        .terminal-info {
+            color: #f472b6;
+        }
+
+        .sandbox-result {
+            background: rgba(255,255,255,0.02);
+            border: 1px dashed rgba(255,255,255,0.1);
+            border-radius: 16px;
+            padding: 2rem;
+            display: none;
+            animation: fadeIn 0.5s ease forwards;
+        }
+
+        .sandbox-result.active {
+            display: block;
+        }
+
+        .result-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            padding-bottom: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .result-title {
+            font-family: var(--font-title);
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--accent-yellow);
+        }
+
+        .result-content {
+            font-size: 1rem;
+            color: var(--text-primary);
+        }
+
+        /* 頁尾 */
+        footer {
+            border-top: 1px solid var(--card-border);
+            padding: 3rem 2rem;
+            text-align: center;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        footer p {
+            margin-bottom: 0.5rem;
+        }
+
+        /* 動畫 */
+        @keyframes pulse {
+            0% {
+                transform: scale(1);
+                box-shadow: 0 0 25px rgba(255, 107, 74, 0.4);
+            }
+            100% {
+                transform: scale(1.03);
+                box-shadow: 0 0 45px rgba(255, 107, 74, 0.7), 0 0 10px rgba(59, 130, 246, 0.3);
+            }
+        }
+
+        @keyframes fadeInUp {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
+        }
+
+        /* 響應式設計 */
+        @media (max-width: 900px) {
+            h1 {
+                font-size: 2.5rem;
+            }
+            .intro-grid, .guide-container {
+                grid-template-columns: 1fr;
+            }
+            .ext-item {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 1rem;
+            }
+            nav {
+                padding: 1rem;
+            }
+            .nav-links {
+                gap: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 導覽列 -->
+    <nav>
+        <div class="logo">
+            <span>✨</span> Claude & Antigravity
+        </div>
+        <ul class="nav-links">
+            <li><a href="#who-we-are">我們是誰</a></li>
+            <li><a href="#teaching-apps">教學應用</a></li>
+            <li><a href="#extensions">推薦插件</a></li>
+            <li><a href="#communication-guide">溝通指南</a></li>
+            <li><a href="#interactive-sandbox">互動體驗</a></li>
+        </ul>
+    </nav>
+
+    <!-- Hero 區塊 -->
+    <header class="hero">
+        <div class="avatar-container">
+            <!-- 引入我們產生的 Avatar -->
+            <img src="./ai_assistant_avatar.png" alt="Claude + Antigravity AI Assistant Avatar">
+        </div>
+        <h1>我是您的 AI 程式助教 <br><span class="gradient-text">Claude + Antigravity</span></h1>
+        <p>結合了 Claude 的頂尖思考邏輯，與 Antigravity 的強大系統操作能力。我們不再只是「紙上談兵」的聊天機器人，而是能直接在您電腦中寫扣、建立檔案、測試並自動除錯的「主動式 Agent」。</p>
+        <a href="#interactive-sandbox" class="btn btn-primary">立即體驗 AI 實作模擬</a>
+    </header>
+
+    <!-- 我們是誰區塊 -->
+    <section id="who-we-are">
+        <h2 class="section-title">我們是誰？結合後能做什麼？</h2>
+        <div class="intro-grid">
+            <div class="intro-card">
+                <h3><span>🧠</span> 智囊大腦：Claude</h3>
+                <p>由 Anthropic 開發的領先大語言模型。擁有極強的邏輯推理能力、優雅流暢的中文表達、以及高度理解複雜需求的能力。能夠為老師規劃教學流程、設計問題、與精細編排程式邏輯。</p>
+                <div class="tag-container">
+                    <span class="tag">深度邏輯思考</span>
+                    <span class="tag">優雅教學口吻</span>
+                    <span class="tag">敏捷架構設計</span>
+                </div>
+            </div>
+            <div class="intro-card">
+                <h3><span>🛠️</span> 實作雙手：Antigravity</h3>
+                <p>由 Google DeepMind 團隊設計的強大代理程式 (Agent)。它能在您的本機 IDE (如 VS Code) 中自由行走，具備讀取/寫入檔案、在終端機執行指令、管理背景任務、甚至操作瀏覽器進行實際網頁畫面驗證的權限。</p>
+                <div class="tag-container">
+                    <span class="tag tag-cool">檔案自主操作</span>
+                    <span class="tag tag-cool">終端機指令編譯</span>
+                    <span class="tag tag-cool">瀏覽器實機測試</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 教學工作應用區塊 -->
+    <section id="teaching-apps">
+        <h2 class="section-title">我能為老師做什麼？（教學工作實例）</h2>
+        <div class="capabilities-grid">
+            <!-- 實例 1：出考卷 -->
+            <div class="cap-card">
+                <div class="cap-icon">📝</div>
+                <h3>自動命題與評量設計</h3>
+                <p>不只是輸出考卷文字，更能直接將題目封裝成互動式網頁測驗，甚至寫出自動批改與分析對錯的程式小軟體。</p>
+                <div class="cap-example">
+                    <div class="cap-example-title">💡 教學現場實例</div>
+                    <div class="cap-example-desc">
+                        設計一份國小四年級「分數的乘除」選擇題網頁，學生做完後按按鈕立刻顯示分數與每個選項的「錯因解析」。
+                    </div>
+                </div>
+            </div>
+
+            <!-- 實例 2：班級經營 -->
+            <div class="cap-card">
+                <div class="cap-icon">🎯</div>
+                <h3>互動式班級經營工具</h3>
+                <p>快速在桌面建立各式精美的課堂小工具，像是隨機抽人機、小組積分板、倒數計時器，附帶精美的粒子發光效果，上課投影超吸睛。</p>
+                <div class="cap-example">
+                    <div class="cap-example-title">💡 教學現場實例</div>
+                    <div class="cap-example-desc">
+                        開發一個「魔法抽籤轉盤」，轉到學生姓名時會發射彩色煙火與播放音效，大幅提升課堂學生的專注度與趣味性。
+                    </div>
+                </div>
+            </div>
+
+            <!-- 實例 3：家長聯絡 -->
+            <div class="cap-card">
+                <div class="cap-icon">✉️</div>
+                <h3>親師溝通自動化</h3>
+                <p>讀取成績或評語試算表，自動合併產生符合格式的親師聯絡信件草稿、個別學生評語摘要，甚至能一鍵跑腳本大量匯出 PDF。</p>
+                <div class="cap-example">
+                    <div class="cap-example-title">💡 教學現場實例</div>
+                    <div class="cap-example-desc">
+                        讀取學生的期末成績單，為每位學生撰寫一段專屬家長信：「[姓名]在本次段考中[科目]表現優異，惟[科目]可多加強...」。
+                    </div>
+                </div>
+            </div>
+
+            <!-- 實例 4：教材製作 -->
+            <div class="cap-card">
+                <div class="cap-icon">🎨</div>
+                <h3>探究與實作網頁教材</h3>
+                <p>幫老師開發動態的可視化模擬器，讓生硬的課本圖表動起來。學生可以動手拖拉拉桿，觀察數值變化，進行探究式學習。</p>
+                <div class="cap-example">
+                    <div class="cap-example-title">💡 教學現場實例</div>
+                    <div class="cap-example-desc">
+                        製作一個「三原色光調色盤」或「槓桿原理平衡模擬器」，學生可以拖拉砝碼位置，即時看見槓桿的左右傾斜動畫。
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 擴充功能推薦 -->
+    <section id="extensions">
+        <h2 class="section-title">最推薦老師安裝的 Antigravity 插件 / 擴充功能</h2>
+        <div class="extensions-container">
+            <!-- 插件 1 -->
+            <div class="ext-item">
+                <div class="ext-badge">⚡</div>
+                <div class="ext-info">
+                    <h3>Antigravity Live Server (即時網頁預覽器)</h3>
+                    <p>當 AI 幫您寫好教學小遊戲或抽籤轉盤時，此擴充功能會在背後啟動一個迷你伺服器，讓您的瀏覽器能即時呈現網頁畫面。只要 AI 修改程式，畫面就會自動同步重新整理！</p>
+                    <div class="ext-why">
+                        <strong>推薦原因：</strong> 老師不用手動點開檔案或不斷按 F5，邊寫邊看、所見即所得，是製作網頁教材與小遊戲的必備神器。
+                    </div>
+                </div>
+            </div>
+
+            <!-- 插件 2 -->
+            <div class="ext-item">
+                <div class="ext-badge">📅</div>
+                <div class="ext-info">
+                    <h3>Markdown Class Planner (課堂教案助手)</h3>
+                    <p>一個能將混亂想法整理成標準 Markdown 規格的擴充功能。能夠與 Antigravity 的檔案生成系統完美結合，將教學目標、時間分配（如：引起動機 5m、主要活動 20m、綜合歸納 10m）以表格與視覺化進度條呈現在側邊欄。</p>
+                    <div class="ext-why">
+                        <strong>推薦原因：</strong> 讓教學大綱和教案檔案高度結構化，可以直接轉換成簡報投影片，極大減輕備課負擔。
+                    </div>
+                </div>
+            </div>
+
+            <!-- 插件 3 -->
+            <div class="ext-item">
+                <div class="ext-badge">🐙</div>
+                <div class="ext-info">
+                    <h3>Git Classroom Hub (作業自動收集與同步器)</h3>
+                    <p>針對需要學生上傳專案或程式作業的資訊課老師。能協助自動把全班同學的 GitHub 專案一鍵 Clone 下來，並透過本機腳本進行批次測試與評分，最後產出成績總表。</p>
+                    <div class="ext-why">
+                        <strong>推薦原因：</strong> 省去一封封收信、下載、解壓縮的時間，只要一秒鐘，全班的程式作業就全部井然有序地整理在本機。
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 溝通指南 Do's & Don'ts -->
+    <section id="communication-guide">
+        <h2 class="section-title">如何與我對話以獲得最佳成果？</h2>
+        <div class="guide-container">
+            <!-- Do -->
+            <div class="guide-col dos">
+                <h3><span>🟢</span> 建議這樣做 (Do)</h3>
+                <ul class="guide-list">
+                    <li>
+                        <div class="guide-item-title">給予明確的身份與學生程度</div>
+                        <div class="guide-item-desc">例：「請扮演國小三年級的數學老師，用溫柔鼓勵的語氣，為理解力較慢的學生解釋分數概念。」</div>
+                    </li>
+                    <li>
+                        <div class="guide-item-title">提供明確的規格與限制</div>
+                        <div class="guide-item-desc">例：「請幫我用單一 HTML 檔案做抽籤工具。背景使用深藍色，按鈕要放大，並且請加入五彩碎紙 (Canvas Confetti) 效果。」</div>
+                    </li>
+                    <li>
+                        <div class="guide-item-title">分步驟、循序漸進地開發</div>
+                        <div class="guide-item-desc">例：「我們先把版面外觀排版好，確認顏色沒問題後，我們再來寫 JavaScript 的隨機抽籤邏輯。」</div>
+                    </li>
+                    <li>
+                        <div class="guide-item-title">有問題時直接貼上錯誤訊息</div>
+                        <div class="guide-item-desc">如果程式執行出錯，請把瀏覽器 Console 或者是錯誤提示整段貼給我，我能立刻為您除錯。</div>
+                    </li>
+                </ul>
+            </div>
+
+            <!-- Don't -->
+            <div class="guide-col donts">
+                <h3><span>🔴</span> 避免這樣做 (Don't)</h3>
+                <ul class="guide-list">
+                    <li>
+                        <div class="guide-item-title">使用模糊空泛的指令</div>
+                        <div class="guide-item-desc">避開：「幫我設計一個課堂小遊戲。」（AI 無法得知學科、年級、是紙筆還是網頁遊戲）</div>
+                    </li>
+                    <li>
+                        <div class="guide-item-title">一次塞入過多且複雜的任務</div>
+                        <div class="guide-item-desc">避開：「幫我做一個出題系統，同時要能存資料庫、還要能寄 Email 通知家長，最後產出精美的 PDF 報告。」（分開提問效果會好十倍）</div>
+                    </li>
+                    <li>
+                        <div class="guide-item-title">忘記指定程式碼的擺放架構</div>
+                        <div class="guide-item-desc">避開不說明檔案格式。如果您希望只用一個 `index.html` 方便在瀏覽器點開，請記得主動告訴我。</div>
+                    </li>
+                    <li>
+                        <div class="guide-item-title">不給回饋，遇到一次錯誤就放棄</div>
+                        <div class="guide-item-desc">AI 在生成程式時難免會有小缺陷，只要指出「畫面上的按鈕偏左了，請幫我置中」或「點擊沒反應」，我就能完美修復。</div>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </section>
+
+    <!-- 互動體驗沙盒區 -->
+    <section id="interactive-sandbox">
+        <h2 class="section-title">Antigravity 協同工作實機模擬器</h2>
+        <div class="sandbox">
+            <div class="sandbox-header">
+                <h3>體驗 AI 是如何「一鍵生成」您的教材！</h3>
+                <p>在下方選擇您想要的教學助理任務，點擊按鈕，觀察 AI (Claude 大腦 + Antigravity 雙手) 是如何在本機執行的。</p>
+            </div>
+
+            <div class="sandbox-controls">
+                <div class="control-group">
+                    <label for="task-select">選擇教學任務</label>
+                    <select id="task-select">
+                        <option value="quiz">設計互動選擇題 (出考卷)</option>
+                        <option value="lottery">隨機課堂抽籤轉盤 (班級經營)</option>
+                        <option value="email">親師聯絡評語信件 (家長聯絡)</option>
+                    </select>
+                </div>
+                <div class="control-group">
+                    <label for="topic-input">輸入具體單元 / 主題</label>
+                    <input type="text" id="topic-input" value="國中理化：槓桿原理與力矩" placeholder="例如：成語接龍、分數的乘除...">
+                </div>
+                <div class="control-group" style="flex: 0; min-width: 180px; justify-content: flex-end;">
+                    <button id="run-btn" class="btn btn-primary" style="width: 100%;">開始模擬執行</button>
+                </div>
+            </div>
+
+            <!-- 虛擬終端機 -->
+            <div class="sandbox-terminal" id="terminal">
+                <div class="terminal-line">// 系統準備就緒。請選擇任務並點擊「開始模擬執行」...</div>
+            </div>
+
+            <!-- 成果展示區 -->
+            <div class="sandbox-result" id="result-box">
+                <div class="result-header">
+                    <div class="result-title" id="result-title">產出成果預覽</div>
+                    <span style="color: #4ade80; font-size: 0.85rem; font-weight: bold; background: rgba(74, 222, 128, 0.1); padding: 0.2rem 0.6rem; border-radius: 50px; border: 1px solid rgba(74, 222, 128, 0.2)">SUCCESS</span>
+                </div>
+                <div class="result-content" id="result-content">
+                    <!-- 動態成果內容 -->
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 頁尾 -->
+    <footer>
+        <p>© 2026 Claude & Antigravity. 一同為教育注入智慧的火花 ✨</p>
+        <p style="font-size: 0.8rem; opacity: 0.6;">本網頁完全由 Claude 與 Antigravity 在您桌面的「我的小遊戲」資料夾中自動生成與排版。</p>
+    </footer>
+
+    <!-- JavaScript 邏輯：終端機模擬與結果生成 -->
+    <script>
+        const taskSelect = document.getElementById('task-select');
+        const topicInput = document.getElementById('topic-input');
+        const runBtn = document.getElementById('run-btn');
+        const terminal = document.getElementById('terminal');
+        const resultBox = document.getElementById('result-box');
+        const resultTitle = document.getElementById('result-title');
+        const resultContent = document.getElementById('result-content');
+
+        // 依據任務類型自動替換預設主題
+        taskSelect.addEventListener('change', () => {
+            if (taskSelect.value === 'quiz') {
+                topicInput.value = '國中理化：槓桿原理與力矩';
+            } else if (taskSelect.value === 'lottery') {
+                topicInput.value = '七年三班：分組名單與抽籤轉盤';
+            } else if (taskSelect.value === 'email') {
+                topicInput.value = '校外教學：陽明山國家公園行前通知';
+            }
+        });
+
+        // 模擬終端機輸出動畫
+        runBtn.addEventListener('click', () => {
+            runBtn.disabled = true;
+            resultBox.classList.remove('active');
+            terminal.innerHTML = '';
+            
+            const task = taskSelect.value;
+            const topic = topicInput.value || '未命名主題';
+            
+            // 定義模擬的步驟
+            const logs = [
+                { text: `[SYSTEM] 接收到老師的要求：針對主題「${topic}」執行助理任務...`, delay: 0 },
+                { text: `[Claude Brain] 開始思考... 分析「${topic}」的內容架構與邏輯需求。`, delay: 600, type: 'info' },
+                { text: `[Claude Brain] 生成計畫：建立高階程式架構、CSS 樣式系統與互動功能程式碼。`, delay: 1400, type: 'info' },
+                { text: `[Antigravity Agent] 調用 write_to_file 權限，建立專案檔案：/Users/perttycici/Desktop/我的小遊戲/${task}_demo.html ...`, delay: 2200 },
+                { text: `[Antigravity Agent] 檔案寫入完畢 (4.8 KB)。自動運行程式碼靜態語法檢查 (Linter)... 無錯誤。`, delay: 3000, type: 'success' },
+                { text: `[Antigravity Agent] 調用 run_command 啟動本地測試伺服器... 監聽埠號: localhost:8080`, delay: 3600 },
+                { text: `[Antigravity Agent] 啟動 Chrome 瀏覽器子代理 (Browser Subagent) 進行頁面功能自動化測試...`, delay: 4200 },
+                { text: `[Browser Subagent] 成功開啟頁面！模擬使用者點擊按鈕，未發現任何 JS 報錯，版面呈現正常。`, delay: 4900, type: 'success' },
+                { text: `[SYSTEM] 任務成功完成！以下為「${topic}」的動態產出預覽成果：`, delay: 5500, type: 'success' }
+            ];
+
+            logs.forEach(log => {
+                setTimeout(() => {
+                    const line = document.createElement('div');
+                    line.className = 'terminal-line';
+                    if (log.type === 'success') {
+                        line.classList.add('terminal-success');
+                    } else if (log.type === 'warning') {
+                        line.classList.add('terminal-warning');
+                    } else if (log.type === 'info') {
+                        line.classList.add('terminal-info');
+                    }
+                    line.innerText = log.text;
+                    terminal.appendChild(line);
+                    terminal.scrollTop = terminal.scrollHeight;
+                }, log.delay);
+            });
+
+            // 顯示最終成果
+            setTimeout(() => {
+                runBtn.disabled = false;
+                resultBox.classList.add('active');
+                
+                if (task === 'quiz') {
+                    resultTitle.innerText = `💡 互動測驗模擬：「${topic}」`;
+                    resultContent.innerHTML = `
+                        <div style="background: rgba(255,255,255,0.05); padding: 1.5rem; border-radius: 12px; border: 1px solid rgba(255,255,255,0.1);">
+                            <p style="font-weight: bold; margin-bottom: 1rem; color: #ff8c70;">Q1: 下列關於槓桿原理的敘述，何者正確？</p>
+                            <div style="display: flex; flex-direction: column; gap: 0.8rem;">
+                                <label style="display: flex; align-items: center; gap: 0.5rem; background: rgba(255,255,255,0.02); padding: 0.6rem; border-radius: 6px; cursor: pointer;">
+                                    <input type="radio" name="q1"> (A) 支點一定要在力點與重點的中間
+                                </label>
+                                <label style="display: flex; align-items: center; gap: 0.5rem; background: rgba(255,255,255,0.02); padding: 0.6rem; border-radius: 6px; cursor: pointer; border: 1px solid rgba(16, 185, 129, 0.4);">
+                                    <input type="radio" name="q1" checked> (B) 當力矩平衡時，順時針力矩必等於逆時針力矩 <span style="color: #10b981; font-weight: bold; font-size: 0.85rem; margin-left: auto;">(正確答案)</span>
+                                </label>
+                                <label style="display: flex; align-items: center; gap: 0.5rem; background: rgba(255,255,255,0.02); padding: 0.6rem; border-radius: 6px; cursor: pointer;">
+                                    <input type="radio" name="q1"> (C) 使用省力的槓桿一定也會省時
+                                </label>
+                            </div>
+                            <div style="margin-top: 1.5rem; padding: 1rem; background: rgba(16, 185, 129, 0.1); border-left: 4px solid #10b981; border-radius: 4px; font-size: 0.9rem;">
+                                <strong>解析：</strong> 根據力矩平衡原理，當物體不轉動時，其所受到的順時針力矩之和必等於逆時針力矩之和。
+                            </div>
+                        </div>
+                    `;
+                } else if (task === 'lottery') {
+                    resultTitle.innerText = `🎯 班級抽籤模擬：「${topic}」`;
+                    resultContent.innerHTML = `
+                        <div style="text-align: center; background: rgba(255,255,255,0.05); padding: 1.5rem; border-radius: 12px; border: 1px solid rgba(255,255,255,0.1);">
+                            <p style="color: var(--text-secondary); margin-bottom: 0.5rem;">🎉 恭喜被抽中的幸運星 🎉</p>
+                            <h2 style="font-size: 3rem; color: #f59e0b; text-shadow: 0 0 15px rgba(245, 158, 11, 0.5); font-family: var(--font-title); margin-bottom: 1rem;">小華 (三號)</h2>
+                            <p style="font-size: 0.9rem; color: var(--text-secondary);">已排除已抽中名單。剩下 28 人未抽籤。</p>
+                            <div style="display: flex; justify-content: center; gap: 1rem; margin-top: 1.2rem;">
+                                <button class="btn btn-primary" style="padding: 0.5rem 1.2rem; font-size: 0.9rem;" onclick="alert('重新抽籤中...')">再抽一次</button>
+                                <button class="btn" style="padding: 0.5rem 1.2rem; font-size: 0.9rem; border: 1px solid var(--card-border); background: transparent; color: white;">重設名單</button>
+                            </div>
+                        </div>
+                    `;
+                } else if (task === 'email') {
+                    resultTitle.innerText = `✉️ 親師郵件草稿：「${topic}」`;
+                    resultContent.innerHTML = `
+                        <div style="background: rgba(255,255,255,0.05); padding: 1.5rem; border-radius: 12px; border: 1px solid rgba(255,255,255,0.1); font-family: sans-serif;">
+                            <p style="margin-bottom: 0.5rem;"><strong>主旨：</strong> 陽明山國家公園校外教學行前通知與注意事項</p>
+                            <p style="margin-bottom: 1rem;"><strong>收件人：</strong> 全體家長與學生</p>
+                            <div style="background: rgba(0,0,0,0.2); padding: 1rem; border-radius: 8px; font-size: 0.95rem; line-height: 1.8; color: #e2e8f0; border: 1px solid rgba(255,255,255,0.05)">
+                                親愛的家長您好：<br>
+                                我們即將於下週五辦理「陽明山國家公園」的戶外探究教學活動。以下有幾點重要的注意事項需要您與孩子共同配合：<br>
+                                1. <strong>時間與集合點：</strong> 請於當日上午 07:50 前至本校川堂集合完畢，我們將準時搭遊覽車出發。<br>
+                                2. <strong>應備物品：</strong> 雙肩背包、水壺、雨具（雨衣尤佳）、健保卡、個人藥品，並請著學校運動服與運動鞋。<br>
+                                3. <strong>天氣提醒：</strong> 陽明山山區氣溫偏涼且易起霧，請孩子務必攜帶一件防風薄外套。<br>
+                                感謝您的支持，讓我們一同為孩子創造安全的學習回憶！
+                            </div>
+                        </div>
+                    `;
+                }
+            }, 5500);
+        });
+    </script>
+</body>
+</html>
